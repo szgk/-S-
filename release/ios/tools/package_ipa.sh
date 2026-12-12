@@ -19,6 +19,18 @@ mkdir -p "$STAGE/Payload"
 ditto "$APP_IN" "$STAGE/Payload/$(basename "$APP_IN")"
 APP="$STAGE/Payload/$(basename "$APP_IN")"
 
+# Python's build object is not needed at runtime, and ldid cannot sign MH_OBJECT.
+find "$APP" -type f -path '*/python/lib/python*/config-*-iphoneos/python.o' -delete
+
+# Some sideloaders unpack symlinks as text. Bundle the actual dylib at each alias.
+for alias in libz.dylib libz.1.dylib; do
+  link="$APP/Assets/lib/$alias"
+  if [[ -L "$link" ]]; then
+    cp -pL "$link" "$STAGE/libz-copy"
+    mv -f "$STAGE/libz-copy" "$link"
+  fi
+done
+
 # The builder's profile names their team and devices: it never ships.
 rm -f "$APP/embedded.mobileprovision"
 
